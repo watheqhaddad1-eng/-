@@ -1,0 +1,45 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تحميل المشروع
+        uses: actions/checkout@v4
+
+      - name: تثبيت Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تثبيت Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: تثبيت الحزم
+        run: npm install
+
+      - name: إنشاء مشروع Android (إن لم يكن موجودًا)
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+
+      - name: مزامنة الملفات
+        run: npx cap sync android
+
+      - name: بناء الـ APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: رفع ملف الـ APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: expiry-app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
