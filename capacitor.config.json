@@ -1,0 +1,6 @@
+{
+  "appId": "com.expiry.alerts",
+  "appName": "تنبيهات الانتهاء",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
