@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تنبيهات تواريخ الانتهاء</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="التنبيهات">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --text: #1d2330; --muted: #6b7280;
+  --border: #e3e7ed; --primary: #2563eb; --danger: #dc2626; --warn: #d97706; --ok: #16a34a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #1a2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --border: #2a323d; --primary: #60a5fa; --danger: #f87171; --warn: #fbbf24; --ok: #4ade80;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  background: var(--bg); color: var(--text); padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+header { background: var(--primary); color: #fff; padding: 18px 20px; }
+header h1 { margin: 0; font-size: 1.4rem; }
+header p { margin: 4px 0 0; opacity: .85; font-size: .9rem; }
+main { max-width: 960px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.alert-group { margin-bottom: 10px; }
+.alert-group h3 { margin: 0 0 6px; font-size: .95rem; }
+.alert-group.expired h3 { color: var(--danger); }
+.alert-group.soon h3 { color: var(--warn); }
+.alert-item { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); margin-bottom: 6px; flex-wrap: wrap; }
+.ok-msg { color: var(--ok); font-weight: 600; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+input, select, button { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+button { cursor: pointer; background: var(--primary); color: #fff; border: none; padding: 9px 14px; }
+button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+button.danger { background: var(--danger); }
+button:hover { opacity: .9; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; }
+.badge { padding: 3px 9px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.b-expired { background: #fee2e2; color: #991b1b; }
+.b-soon { background: #fef3c7; color: #92400e; }
+.b-ok { background: #dcfce7; color: #166534; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .b-expired { background: #451a1a; color: #fca5a5; }
+  :root:not([data-theme="light"]) .b-soon { background: #422e0a; color: #fcd34d; }
+  :root:not([data-theme="light"]) .b-ok { background: #123320; color: #86efac; }
+}
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.filters input { flex: 1; min-width: 150px; }
+.settings-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.settings-row input { width: 90px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.empty { color: var(--muted); text-align: center; padding: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 تنبيهات تواريخ الانتهاء</h1>
+  <p>الأغذية · الحلويات · المنظفات · البلاستيك</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>🔔 التنبيهات</h2>
+    <div id="alerts"></div>
+  </section>
+
+  <section class="card">
+    <h2>➕ إضافة منتج</h2>
+    <form id="addForm" class="form-grid">
+      <label>اسم المنتج
+        <input id="name" required maxlength="80" placeholder="مثال: حليب طازج">
+      </label>
+      <label>الفئة
+        <select id="category"></select>
+      </label>
+      <label>الكمية
+        <input id="qty" type="number" min="1" value="1" required>
+      </label>
+      <label>تاريخ الانتهاء
+        <input id="expiry" type="date" required>
+      </label>
+      <button type="submit">إضافة</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>📋 كل المنتجات</h2>
+    <div class="filters">
+      <input id="search" type="search" placeholder="🔍 ابحث باسم المنتج">
+      <select id="filterCat"></select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>المنتج</th><th>الفئة</th><th>الكمية</th><th>تاريخ الانتهاء</th><th>الحالة</th><th></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>⚙️ إعدادات التنبيه</h2>
+    <p style="color:var(--muted);margin:0 0 8px;font-size:.9rem">عدد الأيام التي يبدأ قبلها التنبيه لكل فئة</p>
+    <div id="settings"></div>
+  </section>
+
+  <section class="card">
+    <h2>💾 النسخ الاحتياطي</h2>
+    <div class="actions">
+      <button id="exportBtn">تصدير إلى Excel</button>
+      <button class="secondary" id="backupBtn">نسخة احتياطية (JSON)</button>
+      <button class="secondary" id="importBtn">استيراد نسخة احتياطية</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <button class="secondary" id="notifyBtn">تفعيل إشعارات المتصفح</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const CATS = ["أغذية", "حلويات", "منظفات", "بلاستيك"];
+  const DEFAULT_WARN = { "أغذية": 7, "حلويات": 14, "منظفات": 30, "بلاستيك": 30 };
+  const KEY = "expiryApp.v1";
+
+  let state = load();
+  let notifiedToday = false;
+
+  // ---------- التخزين ----------
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (saved && Array.isArray(saved.products)) return saved;
+    } catch (e) {}
+    return { products: [], warn: { ...DEFAULT_WARN } };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ---------- أدوات ----------
+  const $ = (id) => document.getElementById(id);
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function todayMidnight() {
+    const t = new Date(); t.setHours(0, 0, 0, 0); return t;
+  }
+  function daysLeft(dateStr) {
+    const d = new Date(dateStr + "T00:00:00");
+    return Math.round((d - todayMidnight()) / 86400000);
+  }
+  function status(p) {
+    const d = daysLeft(p.expiry);
+    if (d < 0) return { kind: "expired", d, text: `منتهٍ منذ ${-d} يوم` };
+    if (d <= state.warn[p.category]) {
+      return { kind: "soon", d, text: d === 0 ? "ينتهي اليوم" : `متبقي ${d} يوم` };
+    }
+    return { kind: "ok", d, text: `متبقي ${d} يوم` };
+  }
+  function fmtDate(s) {
+    return new Date(s + "T00:00:00").toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  // ---------- العرض ----------
+  function renderAlerts() {
+    const box = $("alerts");
+    box.replaceChildren();
+    const expired = [], soon = [];
+    state.products.forEach((p) => {
+      const s = status(p);
+      if (s.kind === "expired") expired.push({ p, s });
+      else if (s.kind === "soon") soon.push({ p, s });
+    });
+    expired.sort((a, b) => a.s.d - b.s.d);
+    soon.sort((a, b) => a.s.d - b.s.d);
+
+    if (!expired.length && !soon.length) {
+      box.append(el("p", "✅ لا توجد منتجات قريبة الانتهاء.", "ok-msg"));
+      return;
+    }
+    const addGroup = (title, items, cls) => {
+      if (!items.length) return;
+      const g = el("div", null, "alert-group " + cls);
+      g.append(el("h3", title));
+      items.forEach(({ p, s }) => {
+        const row = el("div", null, "alert-item");
+        row.append(el("span", `${p.name} (${p.category}) × ${p.quantity}`));
+        row.append(el("span", `${s.text} · ${fmtDate(p.expiry)}`));
+        g.append(row);
+      });
+      box.append(g);
+    };
+    addGroup("❌ منتجات منتهية الصلاحية", expired, "expired");
+    addGroup("⚠️ منتجات قاربت على الانتهاء", soon, "soon");
+  }
+
+  function renderTable() {
+    const q = $("search").value.trim();
+    const cat = $("filterCat").value;
+    const tbody = $("rows");
+    tbody.replaceChildren();
+    const list = state.products
+      .filter((p) => (!cat || p.category === cat) && (!q || p.name.includes(q)))
+      .sort((a, b) => a.expiry.localeCompare(b.expiry));
+
+    if (!list.length) {
+      const tr = el("tr"); const td = el("td", "لا توجد منتجات مطابقة", "empty");
+      td.colSpan = 6; tr.append(td); tbody.append(tr); return;
+    }
+    list.forEach((p) => {
+      const s = status(p);
+      const tr = el("tr");
+      tr.append(el("td", p.name));
+      tr.append(el("td", p.category));
+      tr.append(el("td", String(p.quantity)));
+      tr.append(el("td", fmtDate(p.expiry)));
+      const badgeCls = s.kind === "expired" ? "b-expired" : s.kind === "soon" ? "b-soon" : "b-ok";
+      const tdS = el("td"); tdS.append(el("span", s.text, "badge " + badgeCls)); tr.append(tdS);
+      const tdA = el("td");
+      const del = el("button", "حذف", "danger");
+      del.onclick = () => {
+        if (confirm(`حذف "${p.name}"؟`)) {
+          state.products = state.products.filter((x) => x.id !== p.id);
+          persist();
+        }
+      };
+      tdA.append(del); tr.append(tdA);
+      tbody.append(tr);
+    });
+  }
+
+  function renderSettings() {
+    const box = $("settings");
+    box.replaceChildren();
+    CATS.forEach((c) => {
+      const row = el("div", null, "settings-row");
+      row.append(el("span", c));
+      const wrap = el("span");
+      const input = document.createElement("input");
+      input.type = "number"; input.min = "0"; input.value = state.warn[c];
+      input.onchange = () => {
+        const v = parseInt(input.value, 10);
+        if (Number.isFinite(v) && v >= 0) { state.warn[c] = v; persist(); }
+        else input.value = state.warn[c];
+      };
+      wrap.append(input, document.createTextNode(" يوم قبل الانتهاء"));
+      row.append(wrap);
+      box.append(row);
+    });
+  }
+
+  function fillCategorySelects() {
+    const sel = $("category"); const f = $("filterCat");
+    sel.replaceChildren(); f.replaceChildren();
+    f.append(new Option("كل الفئات", ""));
+    CATS.forEach((c) => { sel.append(new Option(c, c)); f.append(new Option(c, c)); });
+  }
+
+  function persist() {
+    save(); renderAll(); scheduleDailyReminder();
+  }
+  function renderAll() {
+    renderAlerts(); renderTable();
+  }
+
+  // ---------- الأحداث ----------
+  $("addForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("name").value.trim();
+    const qty = parseInt($("qty").value, 10);
+    const expiry = $("expiry").value;
+    if (!name || !(qty > 0) || !expiry) return;
+    state.products.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name, category: $("category").value, quantity: qty, expiry
+    });
+    e.target.reset(); $("qty").value = 1;
+    persist();
+  });
+  $("search").addEventListener("input", renderTable);
+  $("filterCat").addEventListener("change", renderTable);
+
+  // ---------- تصدير Excel ----------
+// ---------- تصدير Excel (ملف xlsx بدون مكتبات خارجية) ----------
+  const XML_ESC = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const colName = (i) => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  
+  function xlsxCell(ref, c) {
+    if (c === null || c === undefined) return "";
+    const o = typeof c === "object" ? c : { v: c };
+    const s = o.s || 0;
+    if (o.f !== undefined) {
+      const cv = o.cv;
+      const vTag = typeof cv === "number" ? `<v>${cv}</v>` : typeof cv === "string" ? `<v>${XML_ESC(cv)}</v>` : "";
+      const tAttr = typeof cv === "string" ? ' t="str"' : "";
+      return `<c r="${ref}" s="${s}"${tAttr}><f>${XML_ESC(o.f)}</f>${vTag}</c>`;
+    }
+    if (typeof o.v === "number") return `<c r="${ref}" s="${s}"><v>${o.v}</v></c>`;
+    return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${XML_ESC(o.v ?? "")}</t></is></c>`;
+  }
+  
+  function xlsxSheet(sh) {
+    const rowsXml = sh.rows.map((row, r) =>
+      `<row r="${r + 1}">${row.map((c, ci) => xlsxCell(colName(ci) + (r + 1), c)).join("")}</row>`).join("");
+    const cols = `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`;
+    const pane = sh.freeze ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : "";
+    const view = `<sheetViews><sheetView workbookViewId="0"${sh.rtl ? ' rightToLeft="1"' : ""}>${pane}</sheetView></sheetViews>`;
+    const filter = sh.filter ? `<autoFilter ref="A1:${colName(sh.widths.length - 1)}${sh.rows.length}"/>` : "";
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${view}${cols}<sheetData>${rowsXml}</sheetData>${filter}</worksheet>`;
+  }
+  
+  const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+    `<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>` +
+    `<fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts>` +
+    `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor indexed="64"/></patternFill></fill></fills>` +
+    `<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>` +
+    `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
+    `<cellXfs count="3">` +
+    `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  
+  function zipStore(files) {
+    const enc = new TextEncoder();
+    const u16 = (n) => [n & 255, (n >>> 8) & 255];
+    const u32 = (n) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+    const chunks = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+      const nameB = enc.encode(f.name), data = f.data, crc = crc32(data);
+      const local = new Uint8Array([
+        ...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+        ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameB.length), ...u16(0)]);
+      chunks.push(local, nameB, data);
+      central.push(new Uint8Array([
+        ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21),
+        ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameB.length),
+        ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), nameB);
+      offset += local.length + nameB.length + data.length;
+    }
+    const cenSize = central.reduce((a, b) => a + b.length, 0);
+    const end = new Uint8Array([
+      ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+      ...u32(cenSize), ...u32(offset), ...u16(0)]);
+    return new Blob([...chunks, ...central, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  
+  function buildXlsx(sheets) {
+    const enc = new TextEncoder();
+    const files = [];
+    const add = (name, xml) => files.push({ name, data: enc.encode(xml) });
+    const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    add("[Content_Types].xml", H + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+      `<Default Extension="xml" ContentType="application/xml"/>` +
+      `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+      sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("") +
+      `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+    add("_rels/.rels", H + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+      `<Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+    add("xl/_rels/workbook.xml.rels", H + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+      sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("") +
+      `<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`);
+    const names = sheets.map((s, i) => s.filter
+      ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${XML_ESC(s.name)}'!$A$1:$${colName(s.widths.length - 1)}$${s.rows.length}</definedName>`
+      : "").join("");
+    add("xl/workbook.xml", H + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}">` +
+      `<sheets>${sheets.map((s, i) => `<sheet name="${XML_ESC(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets>` +
+      (names ? `<definedNames>${names}</definedNames>` : "") +
+      `<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`);
+    add("xl/styles.xml", STYLES_XML);
+    sheets.forEach((s, i) => add(`xl/worksheets/sheet${i + 1}.xml`, xlsxSheet(s)));
+    return zipStore(files);
+  }
+  
+
+  $("exportBtn").onclick = async () => {
+    const todaySerial = Math.round((todayMidnight() - new Date(1899, 11, 30)) / 86400000);
+    const header = (t) => ({ v: t, s: 1 });
+    const products = [...state.products].sort((a, b) => a.expiry.localeCompare(b.expiry));
+    const prodRows = [["المنتج", "الفئة", "الكمية", "تاريخ الانتهاء", "الأيام المتبقية", "الحالة"].map(header)];
+    products.forEach((p, i) => {
+      const r = i + 2;
+      const serial = Math.round((new Date(p.expiry + "T00:00:00") - new Date(1899, 11, 30)) / 86400000);
+      const d = serial - todaySerial;
+      const st = d < 0 ? "منتهٍ" : d <= state.warn[p.category] ? "قارب على الانتهاء" : "سليم";
+      prodRows.push([
+        { v: p.name },
+        { v: p.category },
+        { v: p.quantity },
+        { v: serial, s: 2 },
+        { f: `D${r}-TODAY()`, cv: d },
+        { f: `IF(E${r}<0,"منتهٍ",IF(E${r}<=VLOOKUP(B${r},'إعدادات التنبيه'!$A$2:$B$${CATS.length + 1},2,FALSE),"قارب على الانتهاء","سليم"))`, cv: st }
+      ]);
+    });
+    const settingRows = [[header("الفئة"), header("أيام التنبيه قبل الانتهاء")],
+      ...CATS.map((c) => [{ v: c }, { v: state.warn[c] }])];
+    const blob = buildXlsx([
+      { name: "المنتجات", rows: prodRows, widths: [28, 14, 10, 16, 16, 20], rtl: true, freeze: true, filter: true },
+      { name: "إعدادات التنبيه", rows: settingRows, widths: [16, 26], rtl: true }
+    ]);
+    await saveFile(blob, "expiry-" + new Date().toISOString().slice(0, 10) + ".xlsx");
+  };
+  $("backupBtn").onclick = async () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    await saveFile(blob, "expiry-backup-" + new Date().toISOString().slice(0, 10) + ".json");
+  };
+  function downloadBlob(blob, filename) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  $("importBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!Array.isArray(data.products)) throw new Error();
+        state = { products: data.products, warn: { ...DEFAULT_WARN, ...(data.warn || {}) } };
+        persist();
+        alert("تم استيراد البيانات بنجاح");
+      } catch (err) { alert("ملف غير صالح"); }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  $("notifyBtn").onclick = async () => {
+    const P = nativeP();
+    if (P) {
+      const r = await P.LocalNotifications.requestPermissions();
+      if (r.display === "granted") {
+        await scheduleDailyReminder();
+        alert("تم تفعيل التذكير اليومي الساعة 9 صباحًا");
+      } else alert("لم يتم منح إذن الإشعارات");
+      return;
+    }
+    if (!("Notification" in window)) return alert("المتصفح لا يدعم الإشعارات");
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") { notifyIfNeeded(true); }
+    else alert("لم يتم منح إذن الإشعارات");
+  };
+
+  // ---------- تطبيق الأندرويد (Capacitor) ----------
+  function nativeP() {
+    const C = window.Capacitor;
+    return C && C.isNativePlatform && C.isNativePlatform() ? C.Plugins : null;
+  }
+  async function saveFile(blob, filename) {
+    const P = nativeP();
+    if (!P) return downloadBlob(blob, filename);
+    const base64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result.split(",")[1]);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+    const saved = await P.Filesystem.writeFile({ path: filename, data: base64, directory: "CACHE", recursive: true });
+    await P.Share.share({ title: filename, files: [saved.uri] });
+  }
+  async function scheduleDailyReminder() {
+    const P = nativeP();
+    if (!P) return;
+    try {
+      await P.LocalNotifications.cancel({ notifications: [{ id: 1 }] });
+      const perm = await P.LocalNotifications.checkPermissions();
+      const urgent = state.products.filter((p) => status(p).kind !== "ok").length;
+      if (perm.display !== "granted" || !urgent) return;
+      const at = new Date();
+      at.setHours(9, 0, 0, 0);
+      if (at <= new Date()) at.setDate(at.getDate() + 1);
+      await P.LocalNotifications.schedule({ notifications: [{
+        id: 1,
+        title: "تنبيه تواريخ الانتهاء",
+        body: `لديك ${urgent} منتج(ات) منتهية أو قريبة الانتهاء`,
+        schedule: { at, every: "day" }
+      }] });
+    } catch (e) {}
+  }
+
+  // ---------- إشعارات المتصفح ----------
+  function notifyIfNeeded(force) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const urgent = state.products.filter((p) => status(p).kind !== "ok");
+    if (!urgent.length) return;
+    const today = new Date().toDateString();
+    if (!force && localStorage.getItem("expiryApp.notified") === today) return;
+    localStorage.setItem("expiryApp.notified", today);
+    new Notification("تنبيه تواريخ الانتهاء", {
+      body: `لديك ${urgent.length} منتج(ات) منتهية أو قريبة الانتهاء`
+    });
+  }
+
+  // ---------- التشغيل ----------
+  fillCategorySelects();
+  renderSettings();
+  renderAll();
+  notifyIfNeeded(false);
+  // تحديث الحالة تلقائيًا عند تغيّر اليوم
+  setInterval(() => { renderAll(); notifyIfNeeded(false); }, 60 * 60 * 1000);
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
